@@ -1,0 +1,34 @@
+# Ao enviar uma tag vX.Y.Z, monta o instalador e publica a release.
+# O programa instalado procura essa release e se atualiza sozinho.
+name: Publicar versão
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  publicar:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Conferir versão
+        run: |
+          V=$(node -p "require('./package.json').version")
+          test "v$V" = "$GITHUB_REF_NAME" || { echo "package.json diz $V, tag é $GITHUB_REF_NAME"; exit 1; }
+          echo "VERSAO=$V" >> $GITHUB_ENV
+      - run: sudo apt-get update && sudo apt-get install -y nsis
+      - run: npm ci
+      - run: npx electron-builder --win dir --x64
+      - run: makensis -DVERSAO=$VERSAO instalador.nsi
+        working-directory: installer
+      - name: Criar release
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum PokeHunt-4-Telas-Instalador.exe > PokeHunt-4-Telas-Instalador.exe.sha256
+          gh release create "$GITHUB_REF_NAME" PokeHunt-4-Telas-Instalador.exe PokeHunt-4-Telas-Instalador.exe.sha256 \
+            --repo "$GITHUB_REPOSITORY" --title "$VERSAO" --notes "Versão $VERSAO do PokeHunt 4 Telas."

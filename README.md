@@ -10,4 +10,4 @@ Depois de instalado, o programa se atualiza sozinho com as versões publicadas a
 ## Publicar uma versão nova
 1. Suba `version` no `package.json`.
 2. `npm install`, `npx electron-builder --win dir --x64`, `cd installer && makensis -DVERSAO=x.y.z instalador.nsi`.
-3. Crie a release `vX.Y.Z` com `dist/PokeHunt-4-Telas-Instalador.exe` e o arquivo `.sha256` dele.
+3. Envie a tag `vX.Y.Z` (igual à versão do package.json): o GitHub Actions monta o instalador e cria a release sozinho.
