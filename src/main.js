@@ -10,6 +10,13 @@ const fs = require('fs');
 
 const SITE = 'https://pokehunt.com.br/';
 
+// As 4 telas continuam carregando com a janela minimizada, atras de outra
+// (Alt+Tab) ou sem foco: desliga as pausas do Chromium para segundo plano.
+app.commandLine.appendSwitch('disable-renderer-backgrounding');
+app.commandLine.appendSwitch('disable-background-timer-throttling');
+app.commandLine.appendSwitch('disable-backgrounding-occluded-windows');
+app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion,IntensiveWakeUpThrottling');
+
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 }
