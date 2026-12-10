@@ -5,6 +5,7 @@
 const { app, BrowserWindow, ipcMain, Menu, shell, Notification, net } = require('electron');
 const { spawn } = require('child_process');
 const atualizador = require('./atualizador');
+const sessoes = require('./sessoes');
 const path = require('path');
 const fs = require('fs');
 
@@ -196,6 +197,7 @@ ipcMain.handle('atualizacao:agora', () => {
 app.on('will-quit', () => instalarAtualizacao(false));
 
 app.whenReady().then(() => {
+  sessoes.iniciar();
   config = readConfig();
   createWindow();
   win.webContents.once('did-finish-load', () => setTimeout(verificarAtualizacao, 5000));
