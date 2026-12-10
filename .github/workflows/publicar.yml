@@ -1,9 +1,11 @@
-# Ao enviar uma tag vX.Y.Z, monta o instalador e publica a release.
-# O programa instalado procura essa release e se atualiza sozinho.
+# Quando a versão do package.json muda no main, monta o instalador e publica
+# a release vX.Y.Z. O programa instalado procura essa release e se atualiza.
 name: Publicar versão
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+    paths: ['package.json', '.github/workflows/publicar.yml']
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
@@ -15,20 +17,32 @@ jobs:
         with:
           node-version: 22
       - name: Conferir versão
+        id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           V=$(node -p "require('./package.json').version")
-          test "v$V" = "$GITHUB_REF_NAME" || { echo "package.json diz $V, tag é $GITHUB_REF_NAME"; exit 1; }
           echo "VERSAO=$V" >> $GITHUB_ENV
-      - run: sudo apt-get update && sudo apt-get install -y nsis
-      - run: npm ci
-      - run: npx electron-builder --win dir --x64
-      - run: makensis -DVERSAO=$VERSAO instalador.nsi
+          if gh release view "v$V" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "v$V já publicada"; echo "nova=nao" >> $GITHUB_OUTPUT
+          else
+            echo "nova=sim" >> $GITHUB_OUTPUT
+          fi
+      - if: steps.v.outputs.nova == 'sim'
+        run: sudo apt-get update && sudo apt-get install -y nsis
+      - if: steps.v.outputs.nova == 'sim'
+        run: npm ci
+      - if: steps.v.outputs.nova == 'sim'
+        run: npx electron-builder --win dir --x64
+      - if: steps.v.outputs.nova == 'sim'
+        run: makensis -DVERSAO=$VERSAO instalador.nsi
         working-directory: installer
-      - name: Criar release
+      - if: steps.v.outputs.nova == 'sim'
+        name: Criar release
         working-directory: dist
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           sha256sum PokeHunt-4-Telas-Instalador.exe > PokeHunt-4-Telas-Instalador.exe.sha256
-          gh release create "$GITHUB_REF_NAME" PokeHunt-4-Telas-Instalador.exe PokeHunt-4-Telas-Instalador.exe.sha256 \
+          gh release create "v$VERSAO" --target "$GITHUB_SHA" PokeHunt-4-Telas-Instalador.exe PokeHunt-4-Telas-Instalador.exe.sha256 \
             --repo "$GITHUB_REPOSITORY" --title "$VERSAO" --notes "Versão $VERSAO do PokeHunt 4 Telas."
